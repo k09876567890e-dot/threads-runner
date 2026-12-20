@@ -1,0 +1,9 @@
+# 認証情報は絶対に上げない
+.env
+bot/.env
+
+# Python
+__pycache__/
+*.pyc
+instagram/out/
+instagram/bgm/

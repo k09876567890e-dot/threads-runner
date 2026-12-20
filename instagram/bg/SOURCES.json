@@ -1,0 +1,35 @@
+{
+  "note": "リールの背景写真。どれも Unsplash の無料写真（Unsplash ライセンス：商用可・クレジット不要）。ファイルが無ければ reel.yml が最初に取ってきてコミットする。店名やキャラクターが大きく写る写真は使わない（night_alley_2 はアニメの看板が写るので外した）",
+  "photos": [
+    {
+      "file": "night_alley_1.jpg",
+      "page": "https://unsplash.com/photos/a-narrow-alleyway-in-a-japanese-city-at-night-YgOho40k3kc",
+      "id": "YgOho40k3kc",
+      "image": "https://images.unsplash.com/photo-1754075756602-33e079cbc022"
+    },
+    {
+      "file": "night_alley_3.jpg",
+      "page": "https://unsplash.com/photos/a-narrow-lit-alleyway-at-night-VnWWig8fB0U",
+      "id": "VnWWig8fB0U",
+      "image": "https://images.unsplash.com/photo-1742615869855-ad5270a1b2ac"
+    },
+    {
+      "file": "night_alley_4.jpg",
+      "page": "https://unsplash.com/photos/a-person-walking-down-a-dark-alley-way-7_sHWuH5uWc",
+      "id": "7_sHWuH5uWc",
+      "image": "https://images.unsplash.com/photo-1723127176543-1813be2a4396"
+    },
+    {
+      "file": "night_alley_5.jpg",
+      "page": "https://unsplash.com/photos/a-narrow-alleyway-shines-at-night-with-lights-PoqkIseEqoE",
+      "id": "PoqkIseEqoE",
+      "image": "https://images.unsplash.com/photo-1750992079423-45d473a601bb"
+    },
+    {
+      "file": "night_street_6.jpg",
+      "page": "https://unsplash.com/photos/a-city-street-at-night-with-neon-signs-jfEgZqC5oZo",
+      "id": "jfEgZqC5oZo",
+      "image": "https://images.unsplash.com/photo-1705323111654-3db1e0906604"
+    }
+  ]
+}

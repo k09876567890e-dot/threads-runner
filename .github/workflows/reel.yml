@@ -1,0 +1,87 @@
+name: Instagramリール（作る・出す）
+
+on:
+  schedule:
+    - cron: '10 10 * * *'   # 日本時間の19時10分ごろ（遅れることがある）。approved の先頭を、前から2日以上あいていれば出す
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview=動画だけ作って保存 / test=Instagramに送れるかだけ確認（公開しない） / post=指定の1本を公開'
+        type: choice
+        options: [preview, test, post]
+        default: preview
+      id:
+        description: 'リールのID（例 m01）'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4   # データ（非公開の threads-data）を作業場所にする
+        with:
+          repository: ${{ github.repository_owner }}/threads-data
+          token: ${{ secrets.GH_PAT }}
+      - uses: actions/checkout@v4   # 仕組み（この公開リポジトリ）
+        with:
+          path: _code
+      - name: 仕組みをデータの上に重ねる
+        run: |
+          cp -r _code/bot/. bot/
+          mkdir -p instagram && cp -r _code/instagram/. instagram/
+          rm -rf _code
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 道具を入れる
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-cjk ffmpeg
+          pip install requests pillow numpy
+      - name: 背景写真を用意（無い分だけ）
+        working-directory: instagram
+        run: |
+          python - <<'EOF'
+          import json, subprocess
+          from pathlib import Path
+          src = json.loads(Path("bg/SOURCES.json").read_text(encoding="utf-8"))
+          for p in src["photos"]:
+              f = Path("bg") / p["file"]
+              if not f.exists():  # Unsplash の画像配信（images.unsplash.com）から、写真ページに載っている本体を取る
+                  subprocess.run(["curl", "-sSL", "--fail", "-o", str(f), p["image"] + "?fm=jpg&q=85&w=2160"], check=True)
+                  print("取得", f, f.stat().st_size)
+          EOF
+      - name: 作る / 出す
+        working-directory: instagram
+        env:
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          REEL_PUBLIC_BASE: ${{ vars.REEL_PUBLIC_BASE }}
+          REELS_PUSH_TOKEN: ${{ secrets.GH_PAT }}
+          MODE: ${{ inputs.mode || 'auto' }}
+          RID: ${{ inputs.id }}
+        run: |
+          if [ "$MODE" = "preview" ]; then
+            python reel_make.py reels_queue.json "$RID" "preview/$RID"
+          else
+            python reel_post.py "$MODE" "$RID"
+          fi
+      - name: 記録をコミット
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          for f in instagram/bg instagram/preview instagram/reels_queue.json instagram/reels_log.json; do
+            if [ -e "$f" ]; then git add "$f"; fi
+          done
+          git diff --staged --quiet || git commit -m "リールの記録"
+          git pull --rebase
+          git push

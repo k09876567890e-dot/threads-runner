@@ -1,0 +1,44 @@
+name: Instagramの数字を記録（毎日）
+
+on:
+  schedule:
+    - cron: '30 14 * * *'   # 日本時間の23時半
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4   # データ（非公開の threads-data）を作業場所にする
+        with:
+          repository: ${{ github.repository_owner }}/threads-data
+          token: ${{ secrets.GH_PAT }}
+      - uses: actions/checkout@v4   # 仕組み（この公開リポジトリ）
+        with:
+          path: _code
+      - name: 仕組みをデータの上に重ねる
+        run: |
+          cp -r _code/bot/. bot/
+          mkdir -p instagram && cp -r _code/instagram/. instagram/
+          rm -rf _code
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests python-dotenv
+      - name: 数字を取得
+        working-directory: bot
+        env:
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: python instagram_export.py instagram_metrics.json
+      - name: 記録をコミット
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add bot/instagram_metrics.json
+          git diff --staged --quiet || git commit -m "Instagramの数字を記録"
+          git pull --rebase
+          git push

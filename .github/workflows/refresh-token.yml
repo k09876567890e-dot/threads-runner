@@ -1,0 +1,44 @@
+name: トークン更新（月1回）
+
+on:
+  schedule:
+    - cron: '0 0 1 * *'   # 毎月1日
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: トークンを更新する
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          r = requests.get("https://graph.threads.com/refresh_access_token",
+                           params={"grant_type":"th_refresh_token",
+                                   "access_token":os.environ["THREADS_ACCESS_TOKEN"]}, timeout=30)
+          r.raise_for_status()
+          d = r.json()
+          print(f"::add-mask::{d['access_token']}")
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "new_token"), "w") as f:
+              f.write(d["access_token"])
+          print(f"更新成功。あと {int(d.get('expires_in',0))//86400} 日有効です。")
+          PY
+      - name: 新しいトークンをSecretsに保存する
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          f="$RUNNER_TEMP/new_token"
+          if [ -z "$GH_TOKEN" ]; then
+            echo "GH_PAT が未登録なので保存できません。GitHubのSecretsに新しいトークンを手で入れ直してください。"
+          else
+            gh secret set THREADS_ACCESS_TOKEN --repo "${{ github.repository }}" < "$f"
+            echo "THREADS_ACCESS_TOKEN を新しい値に書き換えました。"
+          fi
+          rm -f "$f"

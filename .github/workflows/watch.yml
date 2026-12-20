@@ -1,0 +1,85 @@
+name: 毎朝の見張り（返信・コメントと振り返りの数字）
+
+# 毎朝7:47の定時実行で起きた Claude が、まずこれを手で動かす（workflow_dispatch）。
+# 予約（6:20ごろ）は、手で動かせなかった日の予備。
+# 結果: bot/replies_inbox.json（新しい返信・コメント）、bot/review_today.json（24時間たった投稿の数字と比べ）、
+#       bot/watch_status.json（どの手順が成功したか）
+on:
+  schedule:
+    - cron: '20 21 * * *'   # 日本時間の6時20分ごろ（遅れることがある）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4   # データ（非公開の threads-data）を作業場所にする
+        with:
+          repository: ${{ github.repository_owner }}/threads-data
+          token: ${{ secrets.GH_PAT }}
+      - uses: actions/checkout@v4   # 仕組み（この公開リポジトリ）
+        with:
+          path: _code
+      - name: 仕組みをデータの上に重ねる
+        run: |
+          cp -r _code/bot/. bot/
+          mkdir -p instagram && cp -r _code/instagram/. instagram/
+          rm -rf _code
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests python-dotenv
+      - name: Threads の返信を拾う
+        id: threads
+        continue-on-error: true
+        working-directory: bot
+        env:
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: python replies_fetch.py
+      - name: Instagram のコメントを拾う
+        id: instagram
+        continue-on-error: true
+        working-directory: bot
+        env:
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: python instagram_comments.py
+      - name: 24時間たった投稿の数字を取って比べる
+        id: review
+        continue-on-error: true
+        working-directory: bot
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: python post_review.py fetch
+      - name: 結果を残す
+        if: always()
+        env:
+          S_THREADS: ${{ steps.threads.outcome }}
+          S_INSTAGRAM: ${{ steps.instagram.outcome }}
+          S_REVIEW: ${{ steps.review.outcome }}
+        run: |
+          python - <<'EOF'
+          import json, os
+          from datetime import datetime, timedelta, timezone
+          now = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
+          st = {"at": now, "threadsReplies": os.environ["S_THREADS"], "instagramComments": os.environ["S_INSTAGRAM"],
+                "review": os.environ["S_REVIEW"], "run": os.environ.get("GITHUB_RUN_ID")}
+          open("bot/watch_status.json", "w", encoding="utf-8").write(json.dumps(st, ensure_ascii=False, indent=1))
+          print(st)
+          EOF
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          for f in watch_status replies_inbox replies_seen instagram_comments_seen review_today; do if [ -f bot/$f.json ]; then git add bot/$f.json; fi; done
+          git diff --staged --quiet && exit 0
+          git commit -m "毎朝の見張り（返信・コメント・振り返りの数字）"
+          git pull --rebase
+          git push

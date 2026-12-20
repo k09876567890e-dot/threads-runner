@@ -1,0 +1,58 @@
+name: OKした返信を出す
+
+# 持ち主がOKした返信を threads-data の bot/reply_queue.json に入れて push し、この workflow を手で動かす（workflow_dispatch）。
+# 動かし忘れた時のために、毎時30分にも動く（出したものは replies_sent.json で分かるので二重には出ない）
+on:
+  schedule:
+    - cron: '30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reply
+  cancel-in-progress: false
+
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4   # データ（非公開の threads-data）を作業場所にする
+        with:
+          repository: ${{ github.repository_owner }}/threads-data
+          token: ${{ secrets.GH_PAT }}
+      - uses: actions/checkout@v4   # 仕組み（この公開リポジトリ）
+        with:
+          path: _code
+      - name: 仕組みをデータの上に重ねる
+        run: |
+          cp -r _code/bot/. bot/
+          mkdir -p instagram && cp -r _code/instagram/. instagram/
+          rm -rf _code
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 依存をインストール
+        run: pip install requests python-dotenv
+
+      - name: 返信する
+        working-directory: bot
+        env:
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: python reply_runner.py
+
+      - name: 返信の記録をコミット
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          [ -f bot/replies_sent.json ] && git add bot/replies_sent.json
+          git diff --staged --quiet && exit 0
+          git commit -m "返信の記録を更新"
+          git pull --rebase
+          git push
