@@ -25,7 +25,8 @@ jobs:
           t = os.environ.get("THREADS_ACCESS_TOKEN", "")
           print("Threads:", get("https://graph.threads.net/v1.0/me?" + urllib.parse.urlencode({"fields": "username", "access_token": t})).get("username", "取れない") if t else "鍵なし")
           i = os.environ.get("INSTAGRAM_ACCESS_TOKEN", "")
-          print("Instagram:", get("https://graph.instagram.com/v25.0/me?" + urllib.parse.urlencode({"fields": "username,user_id", "access_token": i})).get("username", "取れない") if i else "鍵なし")
+          me = get("https://graph.instagram.com/v25.0/me?" + urllib.parse.urlencode({"fields": "username,user_id", "access_token": i})) if i else {}
+          print("Instagram:", me.get("username", "取れない") if i else "鍵なし", "/ 番号:", "取れた" if me.get("user_id") else "取れない")
           g = os.environ.get("GH_PAT", "")
           r = get("https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY_OWNER"] + "/threads-data", {"Authorization": "Bearer " + g}) if g else {}
           print("GitHubの鍵で threads-data が読めるか:", "読める" if r.get("full_name") else "読めない")
