@@ -1,0 +1,32 @@
+name: 鍵の確認（どのアカウントの鍵か）
+
+# 手で動かす。鍵の中身は出さず、アカウント名だけを出す
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: どのアカウントの鍵かを出す
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.parse
+          def get(url, headers=None):
+              try:
+                  req = urllib.request.Request(url, headers=headers or {})
+                  return json.load(urllib.request.urlopen(req, timeout=30))
+              except Exception as e:
+                  return {"error": type(e).__name__}
+          t = os.environ.get("THREADS_ACCESS_TOKEN", "")
+          print("Threads:", get("https://graph.threads.net/v1.0/me?" + urllib.parse.urlencode({"fields": "username", "access_token": t})).get("username", "取れない") if t else "鍵なし")
+          i = os.environ.get("INSTAGRAM_ACCESS_TOKEN", "")
+          print("Instagram:", get("https://graph.instagram.com/v25.0/me?" + urllib.parse.urlencode({"fields": "username,user_id", "access_token": i})).get("username", "取れない") if i else "鍵なし")
+          g = os.environ.get("GH_PAT", "")
+          r = get("https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY_OWNER"] + "/threads-data", {"Authorization": "Bearer " + g}) if g else {}
+          print("GitHubの鍵で threads-data が読めるか:", "読める" if r.get("full_name") else "読めない")
+          PY
