@@ -220,15 +220,8 @@ def fetch():
         "instagram": instagram_part(now, reviewed, load(HERE / "instagram_metrics.json", {})),
     }
     TODAY_OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 公開リポジトリの記録（Actions のログ）に数字を残さない。本数だけ出す。中身は threads-data の review_today.json
     print(f"振り返る投稿: Threads {len(out['threads'])} 本・Instagram {len(out['instagram'])} 本")
-    for t in out["threads"]:
-        b = t["baseline"]
-        print(f"  {t['id']} {t['formName']} 閲覧{t['views']}（全体の中央値{b['allMedian']}・同じ型{b['formMedian']}・直前10本{b['recentMedian']}）"
-              f" 反応{t['reactRate']}% {t['ageHours']}時間")
-    for i in out["instagram"]:
-        b = i["baseline"]
-        print(f"  {i['id']} リーチ{i['reach']}（中央値{b['reachMedian']}・直前5本{b['recentReachMedian']}）"
-              f" 平均視聴{i['ig_reels_avg_watch_time']}ms {i['ageHours']}時間")
 
 
 def save(notes_path):
