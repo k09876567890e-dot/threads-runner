@@ -52,7 +52,8 @@ def summary_part(threads, insta, last, rows):
         {"t": "Threads", "b": f"直近7日で{w.get('n', 0)}本・表示{w.get('views', 0)}・noteへのクリック{w.get('noteClicks', 0)}回。フォロワー{threads.get('followers', '—')}人。"},
         {"t": "在庫", "b": f"残り{threads.get('stock', '—')}本（リンク付き{threads.get('stockWithLink', '—')}本）。1日1本で出る。次の下書きは日曜の夜に作る。"},
         {"t": "note・売上", "b": f"{nd_txt}時点の数字のまま。日曜の夜（PCが点いている時）にまとめて更新する。"},
-        {"t": "Instagram", "b": f"{ig_at}時点の数字のまま。鍵（アクセストークン）を作り直すと、翌日から毎日更新される。"},
+        {"t": "Instagram", "b": (f"{ig_at}時点の数字のまま。うまく取れていない（理由は {insta.get('error')}）。" if insta.get("error")
+                                 else f"{ig_at}の数字。毎晩23時半に自動で記録している。")},
     ]
     points = [
         f"在庫{threads.get('stock', '—')}本・リンク付き{threads.get('stockWithLink', '—')}本",
