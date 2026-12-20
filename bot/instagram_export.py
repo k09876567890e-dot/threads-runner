@@ -122,8 +122,7 @@ def main(out_path):
                     "profileViews": out["week"].get("profile_views")})
     out["history"] = history[-HISTORY_DAYS:]
     Path(out_path).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({k: out[k] for k in ("username", "followers", "mediaCount", "week", "reelCount", "reelMedianReach")},
-                     ensure_ascii=False))
+    print(f"記録しました（リール {out['reelCount']} 本）")  # 公開の記録に数字を残さない
 
 
 if __name__ == "__main__":

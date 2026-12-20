@@ -100,8 +100,7 @@ def main(history_path, out_path):
             "sales": note_today.get("sales") or [],
         }
     Path(out_path).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps(row, ensure_ascii=False))
-    print("threads:", threads.get("followers"), "/ instagram 更新:", insta.get("updatedAt"))
+    print("ボードに書く中身を作りました")  # 公開の記録に数字を残さない
 
 
 if __name__ == "__main__":

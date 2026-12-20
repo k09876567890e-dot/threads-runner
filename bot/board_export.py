@@ -251,7 +251,7 @@ def main(out_path):
         "updatedAt": now.strftime("%Y-%m-%d %H:%M"),
     }
     Path(out_path).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({k: out[k] for k in ("factors", "weekly", "tests", "noteClicks", "followers", "reactRate", "stock")}, ensure_ascii=False, indent=1))
+    print("ボード用の集計を書きました")  # 公開の記録に数字を残さない
 
 
 if __name__ == "__main__":

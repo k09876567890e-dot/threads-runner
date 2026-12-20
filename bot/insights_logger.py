@@ -90,38 +90,16 @@ def collect():
             **{m: ins.get(m, 0) for m in METRICS},
         })
         added += 1
-        print(f"{item_id} ({posts.get(item_id,{}).get('kind','?')}): "
-              f"閲覧{ins.get('views',0)} いいね{ins.get('likes',0)} 返信{ins.get('replies',0)}")
+        # 公開リポジトリの記録（Actions のログ）に数字を残さない
 
     save("metrics.json", metrics)
     print(f"\n{added}件を記録しました（累計 {len(metrics['records'])} 行）")
 
 
 def show():
+    """公開リポジトリの記録に数字を残さないため、行数だけ出す（中身は threads-data の metrics.json を手元で見る）"""
     metrics = load("metrics.json", {"records": []})
-    if not metrics["records"]:
-        print("まだ記録がありません")
-        return
-    # 投稿ごとに最新の値だけ取る
-    latest = {}
-    for r in sorted(metrics["records"], key=lambda x: x["date"]):
-        latest[r["post_id"]] = r
-
-    by_kind = {}
-    for r in latest.values():
-        k = r["kind"]
-        by_kind.setdefault(k, []).append(r)
-
-    print(f"{'型':<10} {'本数':>4} {'平均閲覧':>8} {'平均いいね':>10} {'平均返信':>8}")
-    print("-" * 46)
-    for k, rows in sorted(by_kind.items(), key=lambda x: -sum(r["views"] for r in x[1]) / len(x[1])):
-        n = len(rows)
-        print(f"{k:<10} {n:>4} {sum(r['views'] for r in rows)/n:>8.1f} "
-              f"{sum(r['likes'] for r in rows)/n:>10.1f} {sum(r['replies'] for r in rows)/n:>8.1f}")
-
-    print("\n--- 投稿ごと（閲覧数順） ---")
-    for r in sorted(latest.values(), key=lambda x: -x["views"])[:15]:
-        print(f"{r['item_id']:<6} {r['kind']:<10} 閲覧{r['views']:>5} いいね{r['likes']:>4} 返信{r['replies']:>3}")
+    print(f"記録 {len(metrics['records'])} 行")
 
 
 if __name__ == "__main__":
