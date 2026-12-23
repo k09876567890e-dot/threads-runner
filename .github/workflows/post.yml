@@ -2,9 +2,13 @@ name: Threads 自動投稿
 
 on:
   schedule:
-    # UTC表記。日本時間の 8:00 と 20:00
-    - cron: '0 13 * * *'   # JST 18:17（2026-10-05から投稿時間の試験。元は '0 23 * * *' = JST 8:00）
-    - cron: '0 15 * * *'
+    # UTC表記。2026-12-23から1日2本（けいさんのOK）。
+    # GitHubの定時実行は数時間遅れることがあるので、4回起こして
+    # bot/config.json の maxPerDay=2・minGapMinutes=150 で1日2本までに抑える。
+    - cron: '17 3 * * *'    # JST 12:17
+    - cron: '47 5 * * *'    # JST 14:47（昼の予備）
+    - cron: '17 11 * * *'   # JST 20:17
+    - cron: '47 13 * * *'   # JST 22:47（夜の予備）
   workflow_dispatch:
     inputs:
       dry_run:
