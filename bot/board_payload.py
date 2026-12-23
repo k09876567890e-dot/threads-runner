@@ -20,6 +20,16 @@ JST = timezone(timedelta(hours=9))
 NOTE_KEYS = ("notePv", "notePvWeek", "paidShareWeek", "members", "noteFollowers")
 
 
+
+def _per_day():
+    """bot/config.json の maxPerDay（1日に出す本数）。読めなければ「—」"""
+    try:
+        import json as _j, os as _o
+        with open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "config.json"), encoding="utf-8") as f:
+            return _j.load(f).get("maxPerDay", "—")
+    except Exception:
+        return "—"
+
 def load(path, default):
     p = Path(path)
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
@@ -50,7 +60,7 @@ def summary_part(threads, insta, last, rows):
     ig_at = str(insta.get("updatedAt") or "")[:10]
     pending = [
         {"t": "Threads", "b": f"直近7日で{w.get('n', 0)}本・表示{w.get('views', 0)}・noteへのクリック{w.get('noteClicks', 0)}回。フォロワー{threads.get('followers', '—')}人。"},
-        {"t": "在庫", "b": f"残り{threads.get('stock', '—')}本（リンク付き{threads.get('stockWithLink', '—')}本）。1日1本で出る。次の下書きは日曜の夜に作る。"},
+        {"t": "在庫", "b": f"残り{threads.get('stock', '—')}本（リンク付き{threads.get('stockWithLink', '—')}本）。1日{_per_day()}本で出る。在庫が少なくなったら下書きを作ってOKを聞く。"},
         {"t": "note・売上", "b": f"{nd_txt}時点の数字のまま。日曜の夜（PCが点いている時）にまとめて更新する。"},
         {"t": "Instagram", "b": (f"{ig_at}時点の数字のまま。うまく取れていない（理由は {insta.get('error')}）。" if insta.get("error")
                                  else f"{ig_at}の数字。毎晩23時半に自動で記録している。")},
