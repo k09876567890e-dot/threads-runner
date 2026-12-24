@@ -116,6 +116,9 @@ def threads_part(now, reviewed, metrics, state, posts):
         src = "今朝取った数字" if fresh else f"{latest.get(item_id, {}).get('logged_at', latest.get(item_id, {}).get('date', '記録なし'))}の記録"
         nums = fresh or {k: latest.get(item_id, {}).get(k) for k in ("views", "likes", "replies", "reposts", "quotes")}
         post = posts.get(item_id, {})
+        # セルフリプ（自分で付けたnoteリンク）も返信数に数えられるので、その1件を引く（board_export.py と同じ）
+        if post.get("reply") and (nums.get("replies") or 0) > 0:
+            nums = {**nums, "replies": nums["replies"] - 1}
         others = {k: v for k, v in day1.items() if k != item_id}
         before = [k for k in order[:order.index(item_id)] if k in others][-10:]
         same_form = [k for k in others if posts.get(k, {}).get("form") == post.get("form")]
