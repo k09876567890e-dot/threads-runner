@@ -60,7 +60,8 @@ def summary_part(threads, insta, last, rows):
     ig_at = str(insta.get("updatedAt") or "")[:10]
     pending = [
         {"t": "Threads", "b": f"直近7日で{w.get('n', 0)}本・表示{w.get('views', 0)}・noteへのクリック{w.get('noteClicks', 0)}回。フォロワー{threads.get('followers', '—')}人。"},
-        {"t": "在庫", "b": f"残り{threads.get('stock', '—')}本（リンク付き{threads.get('stockWithLink', '—')}本）。1日{_per_day()}本で出る。在庫が少なくなったら下書きを作ってOKを聞く。"},
+        {"t": "在庫", "b": (f"残り{threads.get('stock', '—')}本（リンク付き{threads.get('stockWithLink', '—')}本）。1日{_per_day()}本で出る。在庫が少なくなったら下書きを作ってOKを聞く。"
+                            if threads.get("stock") != 0 else "在庫切れで、投稿は止まっている。次の下書きを足せば、1日" + str(_per_day()) + "本で再開する。")},
         {"t": "note・売上", "b": f"{nd_txt}時点の数字のまま。日曜の夜（PCが点いている時）にまとめて更新する。"},
         {"t": "Instagram", "b": (f"{ig_at}時点の数字のまま。うまく取れていない（理由は {insta.get('error')}）。" if insta.get("error")
                                  else f"{ig_at}の数字。毎晩23時半に自動で記録している。")},
